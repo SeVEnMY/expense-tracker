@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// One PlaidItem per linked bank login (Plaid Link session).
+model PlaidItem {
+  id              String   @id @default(cuid())
+  plaidItemId     String   @unique
+  accessToken     String
+  institutionName String?
+  // Cursor for /transactions/sync — persists incremental sync progress.
+  syncCursor      String?
+  createdAt       DateTime @default(now())
+
+  accounts Account[]
+}
+
+model Account {
+  id              String   @id @default(cuid())
+  plaidAccountId  String   @unique
+  plaidItemId     String
+  plaidItem       PlaidItem @relation(fields: [plaidItemId], references: [id])
+  name            String
+  mask            String?
+  type            String?
+  subtype         String?
+  createdAt       DateTime @default(now())
+
+  transactions Transaction[]
+}
+
+model Transaction {
+  id                   String   @id @default(cuid())
+  plaidTransactionId   String   @unique
+  accountId            String
+  account              Account  @relation(fields: [accountId], references: [id])
+  amount               Float
+  isoCurrencyCode      String?
+  date                 String
+  merchantName         String?
+  name                 String
+  // Plaid's own guess, kept as-is for reference/fallback.
+  plaidCategoryPrimary String?
+  plaidCategoryDetailed String?
+  // User-editable category; falls back to Plaid's guess when null.
+  userCategory         String?
+  pending              Boolean  @default(false)
+  createdAt            DateTime @default(now())
+}
