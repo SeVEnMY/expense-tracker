@@ -117,6 +117,18 @@ work, so for local dev you need a tunnel:
    tunnel — a good way to confirm signature verification and the sync path
    both work end to end.
 
+## Tests
+
+Unit tests cover the pure logic (crypto, Plaid sync pagination, webhook
+signature verification, category aggregation/folding) with the Plaid client,
+Prisma, and network calls mocked out — no live database or Plaid credentials
+needed:
+
+```bash
+cd server && npm test
+cd client && npm test
+```
+
 ## Next steps
 
 - Sessions live in-memory, so restarting the server logs you out. Fine for a

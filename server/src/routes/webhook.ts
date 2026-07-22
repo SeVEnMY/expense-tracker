@@ -30,7 +30,7 @@ async function getVerificationKey(kid: string): Promise<VerificationKey> {
 // Verifies Plaid's JWT signature, freshness, and body hash per
 // https://plaid.com/docs/api/webhooks/webhook-verification/. Requires the
 // raw request body (see index.ts, which parses this route with express.raw).
-async function verifyPlaidWebhook(token: string, rawBody: Buffer): Promise<boolean> {
+export async function verifyPlaidWebhook(token: string, rawBody: Buffer): Promise<boolean> {
   const { kid } = decodeProtectedHeader(token);
   if (!kid) return false;
 
