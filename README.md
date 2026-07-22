@@ -5,7 +5,7 @@ transactions, and shows spend by category.
 
 ## Stack
 
-- `server/` — Express + TypeScript + Prisma (SQLite) + Plaid Node SDK
+- `server/` — Express + TypeScript + Prisma (Postgres) + Plaid Node SDK
 - `client/` — Vite + React + TypeScript + `react-plaid-link`
 
 ## Setup
@@ -14,11 +14,25 @@ transactions, and shows spend by category.
    your Sandbox `client_id` and `secret` from
    https://dashboard.plaid.com/team/keys.
 
-2. Server:
+2. A local Postgres database. Either:
+
+   ```bash
+   createdb expense_tracker
+   ```
+
+   or with Docker:
+
+   ```bash
+   docker run -d --name expense-tracker-db -e POSTGRES_PASSWORD=postgres \
+     -p 5432:5432 postgres:16
+   # then: docker exec expense-tracker-db createdb -U postgres expense_tracker
+   ```
+
+3. Server:
 
    ```bash
    cd server
-   cp .env.example .env   # fill in PLAID_CLIENT_ID / PLAID_SECRET
+   cp .env.example .env   # fill in PLAID_CLIENT_ID / PLAID_SECRET / DATABASE_URL
    npm install
    ```
 
@@ -37,7 +51,7 @@ transactions, and shows spend by category.
    npm run dev             # http://localhost:4000
    ```
 
-3. Client (in a second terminal):
+4. Client (in a second terminal):
 
    ```bash
    cd client
@@ -45,7 +59,7 @@ transactions, and shows spend by category.
    npm run dev              # http://localhost:5173
    ```
 
-4. Open http://localhost:5173 and sign in with the password you hashed above.
+5. Open http://localhost:5173 and sign in with the password you hashed above.
    Click **Link a bank account**, and in Plaid's Sandbox flow use username
    `user_good` / password `pass_good` for any institution. Click **Sync
    transactions** to pull Plaid's sample data.
@@ -108,4 +122,3 @@ work, so for local dev you need a tunnel:
 - Sessions live in-memory, so restarting the server logs you out. Fine for a
   single local user; swap in a persistent session store (e.g. Postgres- or
   Redis-backed) if that gets annoying.
-- Swap SQLite/Prisma for Postgres if you outgrow a single local file.
