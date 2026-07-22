@@ -24,6 +24,7 @@ linkRouter.post("/create_link_token", async (_req, res) => {
       products: PRODUCTS,
       country_codes: COUNTRY_CODES,
       language: "en",
+      webhook: process.env.PLAID_WEBHOOK_URL || undefined,
     });
     res.json({ link_token: response.data.link_token });
   } catch (err) {
