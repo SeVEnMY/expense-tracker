@@ -1,6 +1,7 @@
 import type { Account, PlaidItem } from "@prisma/client";
 import { plaidClient } from "./plaidClient";
 import { prisma } from "./db";
+import { decrypt } from "./crypto";
 
 export interface SyncResult {
   added: number;
@@ -15,6 +16,7 @@ export async function syncPlaidItem(
   item: PlaidItem & { accounts: Account[] }
 ): Promise<SyncResult> {
   const accountByPlaidId = new Map(item.accounts.map((a) => [a.plaidAccountId, a.id]));
+  const accessToken = decrypt(item.accessToken);
   let cursor = item.syncCursor ?? undefined;
   let hasMore = true;
   let added = 0;
@@ -23,7 +25,7 @@ export async function syncPlaidItem(
 
   while (hasMore) {
     const response = await plaidClient.transactionsSync({
-      access_token: item.accessToken,
+      access_token: accessToken,
       cursor,
     });
     const data = response.data;

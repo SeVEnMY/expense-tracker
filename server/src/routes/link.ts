@@ -2,6 +2,7 @@ import { Router } from "express";
 import { CountryCode, Products } from "plaid";
 import { plaidClient } from "../plaidClient";
 import { prisma } from "../db";
+import { encrypt } from "../crypto";
 
 export const linkRouter = Router();
 
@@ -59,10 +60,11 @@ linkRouter.post("/exchange_public_token", async (req, res) => {
       console.warn("institution lookup failed", lookupErr);
     }
 
+    const encryptedAccessToken = encrypt(accessToken);
     const item = await prisma.plaidItem.upsert({
       where: { plaidItemId },
-      update: { accessToken, institutionName },
-      create: { plaidItemId, accessToken, institutionName },
+      update: { accessToken: encryptedAccessToken, institutionName },
+      create: { plaidItemId, accessToken: encryptedAccessToken, institutionName },
     });
 
     const accountsResponse = await plaidClient.accountsGet({ access_token: accessToken });

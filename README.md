@@ -20,6 +20,19 @@ transactions, and shows spend by category.
    cd server
    cp .env.example .env   # fill in PLAID_CLIENT_ID / PLAID_SECRET
    npm install
+   ```
+
+   Generate the three required secrets and fill them into `.env`:
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"  # → SESSION_SECRET
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"  # → ENCRYPTION_KEY
+   npm run hash-password -- "your-chosen-password"                            # → AUTH_PASSWORD_HASH
+   ```
+
+   Then:
+
+   ```bash
    npx prisma migrate dev --name init
    npm run dev             # http://localhost:4000
    ```
@@ -32,9 +45,10 @@ transactions, and shows spend by category.
    npm run dev              # http://localhost:5173
    ```
 
-4. Open http://localhost:5173, click **Link a bank account**, and in Plaid's
-   Sandbox flow use username `user_good` / password `pass_good` for any
-   institution. Click **Sync transactions** to pull Plaid's sample data.
+4. Open http://localhost:5173 and sign in with the password you hashed above.
+   Click **Link a bank account**, and in Plaid's Sandbox flow use username
+   `user_good` / password `pass_good` for any institution. Click **Sync
+   transactions** to pull Plaid's sample data.
 
 ## How it works
 
@@ -59,6 +73,12 @@ transactions, and shows spend by category.
   and summary prefer the user override when present.
 - **Summary**: `GET /api/transactions/summary` groups the current month's
   spend by category for the breakdown chart.
+- **Auth**: a single shared password gates the app. `POST /api/auth/login`
+  checks it against `AUTH_PASSWORD_HASH` (scrypt) and sets an httpOnly
+  session cookie; every route except `/api/auth/*`, the Plaid webhook, and
+  `/api/health` requires that session. Plaid access tokens are encrypted at
+  rest (AES-256-GCM, key from `ENCRYPTION_KEY`) rather than stored in
+  plaintext.
 
 ## Auto-sync with webhooks
 
@@ -85,6 +105,7 @@ work, so for local dev you need a tunnel:
 
 ## Next steps
 
-- Add auth if you ever expose this beyond localhost — right now it assumes a
-  single trusted user and stores Plaid access tokens in plaintext in SQLite.
+- Sessions live in-memory, so restarting the server logs you out. Fine for a
+  single local user; swap in a persistent session store (e.g. Postgres- or
+  Redis-backed) if that gets annoying.
 - Swap SQLite/Prisma for Postgres if you outgrow a single local file.
