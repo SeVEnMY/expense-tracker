@@ -2,6 +2,7 @@ import { Router } from "express";
 import { SandboxItemFireWebhookRequestWebhookCodeEnum } from "plaid";
 import { plaidClient } from "../plaidClient";
 import { prisma } from "../db";
+import { decrypt } from "../crypto";
 
 export const devRouter = Router();
 
@@ -26,7 +27,7 @@ devRouter.post("/fire-webhook", async (req, res) => {
 
   try {
     await plaidClient.sandboxItemFireWebhook({
-      access_token: item.accessToken,
+      access_token: decrypt(item.accessToken),
       webhook_code: SandboxItemFireWebhookRequestWebhookCodeEnum.SyncUpdatesAvailable,
     });
     res.json({ fired: true, itemId: item.id });
