@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { prisma } from "../db";
 import { syncAllItems } from "../plaidSync";
+import { aggregateCategorySummary } from "../categorySummary";
 
 export const transactionsRouter = Router();
 
@@ -33,17 +34,7 @@ transactionsRouter.get("/summary", async (req, res) => {
     where: { date: { startsWith: month } },
   });
 
-  const totals = new Map<string, number>();
-  for (const t of transactions) {
-    if (t.amount <= 0) continue; // Plaid convention: positive amount = money out
-    const category = t.userCategory ?? t.plaidCategoryPrimary ?? "UNCATEGORIZED";
-    totals.set(category, (totals.get(category) ?? 0) + t.amount);
-  }
-
-  const breakdown = [...totals.entries()]
-    .map(([category, total]) => ({ category, total: Math.round(total * 100) / 100 }))
-    .sort((a, b) => b.total - a.total);
-
+  const breakdown = aggregateCategorySummary(transactions);
   res.json({ month, breakdown });
 });
 
